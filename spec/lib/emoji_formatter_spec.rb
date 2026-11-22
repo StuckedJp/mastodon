@@ -38,11 +38,52 @@ RSpec.describe EmojiFormatter do
       end
     end
 
-    context 'when given text with concatenated emoji shortcodes' do
-      let(:text) { preformat_text(':coolcat::coolcat:') }
+    context 'when given text with adjacent emoji shortcodes' do
+      let!(:second_emoji) { Fabricate(:custom_emoji, shortcode: '_x4') }
+      let!(:third_emoji) { Fabricate(:custom_emoji, shortcode: '_1') }
+      let(:emojis) { [emoji, second_emoji, third_emoji] }
+      let(:text) { preformat_text(':coolcat::_x4::_1:') }
 
-      it 'does not touch the shortcodes' do
-        expect(subject).to include(':coolcat::coolcat:')
+      it 'converts each shortcode to an image tag' do
+        expect(subject).to include('alt=":coolcat:"')
+        expect(subject).to include('alt=":_x4:"')
+        expect(subject).to include('alt=":_1:"')
+      end
+    end
+
+    context 'when given shortcodes next to ASCII and time-like text' do
+      let!(:skeb) { Fabricate(:custom_emoji, shortcode: 'skeb') }
+      let!(:x4) { Fabricate(:custom_emoji, shortcode: '_x4') }
+      let!(:one) { Fabricate(:custom_emoji, shortcode: '_1') }
+      let!(:hello) { Fabricate(:custom_emoji, shortcode: 'shinonomekuu_hello') }
+      let!(:time_emoji) { Fabricate(:custom_emoji, shortcode: '00') }
+      let(:emojis) { [skeb, x4, one, hello, time_emoji] }
+      let(:text) { preformat_text('テスト:skeb::_x4::_1: :shinonomekuu_hello:') }
+
+      it 'converts permitted shortcodes and leaves time-like text unchanged' do
+        expect(subject).to include('alt=":skeb:"')
+        expect(subject).to include('alt=":_x4:"')
+        expect(subject).to include('alt=":_1:"')
+        expect(subject).to include('alt=":shinonomekuu_hello:"')
+      end
+
+      it 'handles ASCII characters next to shortcodes' do
+        aggregate_failures do
+          expect(described_class.new(preformat_text('tes_t:skeb:'), emojis).to_s).to include('alt=":skeb:"')
+          expect(described_class.new(preformat_text('09:skeb:'), emojis).to_s).to include('alt=":skeb:"')
+          expect(described_class.new(preformat_text(':skeb:test_t'), emojis).to_s).to include('alt=":skeb:"')
+          expect(described_class.new(preformat_text(':skeb:09'), emojis).to_s).to include('alt=":skeb:"')
+        end
+      end
+
+      it 'does not convert time-like text' do
+        aggregate_failures do
+          expect(described_class.new(preformat_text('4:00:0'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('10:00:00'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('cc:00:dd'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('c_:00:d_'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('ｃｃ:00:ｄｄ'), emojis).to_s).to include('alt=":00:"')
+        end
       end
     end
 

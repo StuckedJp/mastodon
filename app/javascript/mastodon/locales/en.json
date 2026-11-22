@@ -1312,6 +1312,7 @@
   "status.edited_badge": "Edited",
   "status.edited_hint": "Show version history",
   "status.embed": "Get embed code",
+  "status.emoji_reactions_other_users": "(and {count, plural, one {# other user} other {# other users}})",
   "status.filter": "Filter this post",
   "status.follow": "Follow @{name}",
   "status.header.message_from_me": "You to {name} {count, plural, =0 {} one {+ # other} other {+ # others}}",

@@ -76,6 +76,46 @@ RSpec.describe CustomEmoji, :attachment_processing do
         expect(subject).to include(emojo)
       end
     end
+
+    context 'with a full-width character next to a shortcode' do
+      let(:text) { 'あ:coolcat:' }
+
+      it 'returns records used via shortcodes in text' do
+        expect(subject).to include(emojo)
+      end
+    end
+
+    context 'with adjacent shortcodes' do
+      let!(:skeb) { Fabricate(:custom_emoji, shortcode: 'skeb') }
+      let!(:x4) { Fabricate(:custom_emoji, shortcode: '_x4') }
+      let!(:one) { Fabricate(:custom_emoji, shortcode: '_1') }
+      let(:text) { ':skeb::_x4::_1:' }
+
+      it 'returns each shortcode as a separate record' do
+        expect(subject).to contain_exactly(skeb, x4, one)
+      end
+    end
+
+    context 'with shortcodes next to ASCII and time-like text' do
+      let!(:skeb) { Fabricate(:custom_emoji, shortcode: 'skeb') }
+      let!(:x4) { Fabricate(:custom_emoji, shortcode: '_x4') }
+      let!(:one) { Fabricate(:custom_emoji, shortcode: '_1') }
+      let!(:hello) { Fabricate(:custom_emoji, shortcode: 'shinonomekuu_hello') }
+      let!(:time_emojo) { Fabricate(:custom_emoji, shortcode: '00') }
+
+      it 'returns shortcodes while excluding time-like substrings' do
+        expect(described_class.from_text('テスト:skeb::_x4::_1: :shinonomekuu_hello:', nil)).to contain_exactly(skeb, x4, one, hello)
+        expect(described_class.from_text('tes_t:skeb:', nil)).to contain_exactly(skeb)
+        expect(described_class.from_text('09:skeb:', nil)).to contain_exactly(skeb)
+        expect(described_class.from_text(':skeb:test_t', nil)).to contain_exactly(skeb)
+        expect(described_class.from_text(':skeb:09', nil)).to contain_exactly(skeb)
+        expect(described_class.from_text('4:00:0', nil)).to be_empty
+        expect(described_class.from_text('10:00:00', nil)).to be_empty
+        expect(described_class.from_text('cc:00:dd', nil)).to be_empty
+        expect(described_class.from_text('c_:00:d_', nil)).to be_empty
+        expect(described_class.from_text('ｃｃ:00:ｄｄ', nil)).to contain_exactly(time_emojo)
+      end
+    end
   end
 
   describe 'Normalizations' do

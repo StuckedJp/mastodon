@@ -3,7 +3,7 @@
 class EmojiFormatter
   include RoutingHelper
 
-  DISALLOWED_BOUNDING_REGEX = /[[:alnum:]:]/
+  ASCII_BOUNDING_REGEX = /[A-Za-z0-9_]/
 
   attr_reader :html, :custom_emojis, :options
 
@@ -47,15 +47,14 @@ class EmojiFormatter
         if inside_shortname && text[i] == ':'
           inside_shortname = false
           shortcode = text[(shortname_start_index + 1)..(i - 1)]
-          char_after = text[i + 1]
-
-          next unless (char_after.nil? || !DISALLOWED_BOUNDING_REGEX.match?(char_after)) && (emoji = emoji_map[shortcode])
+          next if shortname_start_index.positive? && ASCII_BOUNDING_REGEX.match?(text[shortname_start_index - 1]) && i + 1 < text.size && ASCII_BOUNDING_REGEX.match?(text[i + 1])
+          next unless emoji = emoji_map[shortcode]
 
           result << tree.document.create_text_node(text[last_index..(shortname_start_index - 1)]) if shortname_start_index.positive?
           result << tree.document.fragment(tag_for_emoji(shortcode, emoji))
 
           last_index = i + 1
-        elsif text[i] == ':' && (i.zero? || !DISALLOWED_BOUNDING_REGEX.match?(text[i - 1]))
+        elsif text[i] == ':'
           inside_shortname = true
           shortname_start_index = i
         end
@@ -71,6 +70,9 @@ class EmojiFormatter
   private
 
   def emoji_map
+    # from emoji_reactions_grouped_by_name (status_stat)
+    return @emoji_map ||= custom_emojis.each_with_object({}) { |e, h| h[e.name] = [e.url, e.static_url] } if custom_emojis.first&.image.blank?
+
     @emoji_map ||= custom_emojis.to_h { |e| [e.shortcode, [full_asset_url(e.image.url), full_asset_url(e.image.url(:static))]] }
   end
 
@@ -86,7 +88,7 @@ class EmojiFormatter
   end
 
   def image_attributes
-    { rel: 'emoji', draggable: false, width: 16, height: 16, class: image_class_names, style: image_style }
+    { rel: 'emoji', draggable: false, height: 16, class: image_class_names, style: image_style }
   end
 
   def image_data_attributes(original_url, static_url)
@@ -98,7 +100,7 @@ class EmojiFormatter
   end
 
   def image_style
-    @options[:style]
+    "min-width:16px;#{@options[:style] || ''}"
   end
 
   def animate?
