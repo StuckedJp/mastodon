@@ -1,7 +1,7 @@
 import { createAppSelector } from '@/mastodon/store/typed_functions';
 
 export const PER_LINE = 5;
-export const LINES = 2;
+export const LINES = 4;
 
 const DEFAULTS = [
   '+1',
@@ -20,6 +20,10 @@ const DEFAULTS = [
   'sunglasses',
   'heart',
   'ok_hand',
+  'fire',
+  'rocket',
+  'blush',
+  'smile',
 ];
 
 export const selectFrequentlyUsedEmoji = createAppSelector(
@@ -35,8 +39,7 @@ export const selectFrequentlyUsedEmoji = createAppSelector(
     }
     let emojis = emojiCounters
       .toArray()
-      .sort((a, b) => a[1] - b[1])
-      .reverse()
+      .sort((a, b) => b[1] - a[1])
       .slice(0, PER_LINE * LINES)
       .map(([emoji]) => emoji);
 
