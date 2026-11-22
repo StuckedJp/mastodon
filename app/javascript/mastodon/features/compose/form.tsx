@@ -4,11 +4,13 @@ import { useCallback, useEffect, useId } from 'react';
 import classNames from 'classnames';
 
 import { insertEmojiCompose } from '@/mastodon/actions/compose';
+import { emojiToString } from '@/mastodon/components/emoji/picker';
 import type { OnEmojiPick } from '@/mastodon/components/emoji/picker';
 import { normalizeKey } from '@/mastodon/components/hotkeys/utils';
 import {
   closeOrMinimizeComposer,
   getComposerTextarea,
+  requestComposerFocus,
   submitComposer,
 } from '@/mastodon/reducers/slices/composer';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
@@ -129,7 +131,7 @@ function useComposeHandlers({
   }, [dispatch, isModalOpen]);
 
   const onEmojiPick: OnEmojiPick = useCallback(
-    (emoji) => {
+    (emoji, closePicker) => {
       const position = getComposerTextarea()?.selectionStart ?? 0;
       const beforePosition = text[position - 1];
       const needsSpace =
@@ -138,6 +140,16 @@ function useComposeHandlers({
         !!beforePosition &&
         !allowedAroundShortCode.includes(beforePosition);
       dispatch(insertEmojiCompose(position, emoji, needsSpace));
+      if (closePicker) {
+        const insertedEmoji = `${needsSpace ? '\u200b' : ''}${emojiToString(emoji)}`;
+        const caretPosition = position + insertedEmoji.length + 1;
+        dispatch(
+          requestComposerFocus({
+            start: caretPosition,
+            end: caretPosition,
+          }),
+        );
+      }
     },
     [dispatch, text],
   );

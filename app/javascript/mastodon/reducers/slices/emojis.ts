@@ -35,11 +35,11 @@ const emojisSlice = createSlice({
   extraReducers(builder) {
     builder.addAsyncThunk(loadCustomEmojis, {
       fulfilled(state, action) {
-        if (!action.payload?.length) {
-          return;
-        }
+        state.custom = {};
+        state.customCategories = {};
+        state.customLoaded = false;
 
-        for (const emoji of action.payload) {
+        for (const emoji of action.payload ?? []) {
           const { shortcode, category, url, static_url } = emoji;
           state.custom[shortcode] = {
             url,
