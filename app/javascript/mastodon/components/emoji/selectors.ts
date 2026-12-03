@@ -1,7 +1,7 @@
 import { createAppSelector } from '@/mastodon/store/typed_functions';
 
 export const PER_LINE = 5;
-export const LINES = 2;
+export const LINES = 4;
 
 const DEFAULTS = [
   '+1',
@@ -20,6 +20,10 @@ const DEFAULTS = [
   'sunglasses',
   'heart',
   'ok_hand',
+  'fire',
+  'rocket',
+  'blush',
+  'smile',
 ];
 
 export const selectFrequentlyUsedEmoji = createAppSelector(

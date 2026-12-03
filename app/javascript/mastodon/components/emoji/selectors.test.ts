@@ -3,6 +3,29 @@ import { Map as ImmutableMap } from 'immutable';
 import { selectFrequentlyUsedEmoji } from './selectors';
 
 describe('selectFrequentlyUsedEmoji', () => {
+  it('returns up to 20 recently used emojis', () => {
+    const frequentlyUsedEmojis = ImmutableMap(
+      Array.from({ length: 25 }, (_, index) => [
+        `emoji-${index}`,
+        index,
+      ]),
+    );
+    const state = {
+      settings: ImmutableMap({ frequentlyUsedEmojis }),
+    } as never;
+
+    expect(selectFrequentlyUsedEmoji(state)).toHaveLength(20);
+    expect(selectFrequentlyUsedEmoji(state)[0]).toBe('emoji-24');
+  });
+
+  it('fills the recent list with defaults up to 20 emojis', () => {
+    const state = {
+      settings: ImmutableMap({ frequentlyUsedEmojis: ImmutableMap() }),
+    } as never;
+
+    expect(selectFrequentlyUsedEmoji(state)).toHaveLength(20);
+  });
+
   it('returns emojis ordered by most recent use', () => {
     const state = {
       settings: ImmutableMap({
