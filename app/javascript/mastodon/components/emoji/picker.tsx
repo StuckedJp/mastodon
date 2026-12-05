@@ -27,12 +27,13 @@ import {
 import { MenuCard } from '@/mastodon/components/menu/card';
 import type { PopoverChildProps } from '@/mastodon/components/popover';
 import { Popover } from '@/mastodon/components/popover';
+import { useMergedRefs } from '@/mastodon/hooks/useMergedRefs';
 import { useToggle } from '@/mastodon/hooks/useToggle';
 import { useAppDispatch, useAppSelector } from '@/mastodon/store';
 
 import classes from './picker.module.scss';
 
-export type OnEmojiPick = (emoji: EmojiData) => void;
+export type OnEmojiPick = (emoji: EmojiData, closePicker?: boolean) => void;
 
 export function emojiToString(emoji: EmojiData) {
   if ('native' in emoji) {
@@ -169,12 +170,13 @@ export const EmojiDropdown: React.FC<
         ...rawEmoji,
         native: 'native' in rawEmoji ? rawEmoji.native : `:${rawEmoji.id}:`,
       };
+      const closePicker = !(event.ctrlKey || event.metaKey);
 
-      if (!(event.ctrlKey || event.metaKey)) {
+      if (closePicker) {
         onClose();
       }
       dispatch(emojiUse(emoji));
-      onPick(emoji);
+      onPick(emoji, closePicker);
     },
     [dispatch, onPick, onClose],
   );
@@ -199,6 +201,8 @@ export const EmojiDropdown: React.FC<
   // Due to a bug with the picker, if we set autoFocus to true immediately
   // it causes the page to scroll.
   const [autoFocus, setAutoFocus] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRefs(props.ref, pickerRef);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       setAutoFocus(true);
@@ -208,10 +212,18 @@ export const EmojiDropdown: React.FC<
       cancelAnimationFrame(frame);
     };
   }, []);
+  useEffect(() => {
+    if (autoFocus) {
+      pickerRef.current
+        ?.querySelector<HTMLInputElement>('input[type="search"]')
+        ?.focus();
+    }
+  }, [autoFocus]);
 
   return (
     <MenuCard
       {...props}
+      ref={mergedRef}
       className={classNames(
         'dropdown-animation',
         classes.emojiRoot,
