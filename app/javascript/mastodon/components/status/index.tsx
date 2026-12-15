@@ -229,6 +229,7 @@ export const Status: React.FC<StatusProps> = ({
 
           <Conceal
             active={isHidden}
+            activeClassName={classes.isConcealed}
             className={classNames(
               classes.contentWrapper,
               !filterDisabled && isFiltered && classes.isFiltered,
