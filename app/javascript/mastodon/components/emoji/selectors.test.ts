@@ -56,4 +56,28 @@ describe('selectFrequentlyUsedEmoji', () => {
 
     expect(selectFrequentlyUsedEmoji(state)[0]).toBe('recent');
   });
+
+  it('excludes deleted custom emojis from the recent list', () => {
+    const state = {
+      settings: ImmutableMap({
+        frequentlyUsedEmojis: ImmutableMap({
+          deleted_custom: 1_700_000_000_002,
+          active_custom: 1_700_000_000_001,
+          heart: 1_700_000_000_000,
+        }),
+      }),
+      emojis: {
+        custom: {
+          active_custom: {
+            url: '/active.gif',
+            static_url: '/active.png',
+          },
+        },
+        customLoaded: true,
+      },
+    } as never;
+
+    expect(selectFrequentlyUsedEmoji(state)).not.toContain('deleted_custom');
+    expect(selectFrequentlyUsedEmoji(state)[0]).toBe('active_custom');
+  });
 });
