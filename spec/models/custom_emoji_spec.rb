@@ -76,6 +76,23 @@ RSpec.describe CustomEmoji, :attachment_processing do
         expect(subject).to include(emojo)
       end
     end
+
+    context 'with a time-like string' do
+      let(:text) { '10:00:00' }
+      let!(:time_emojo) { Fabricate(:custom_emoji, shortcode: '00') }
+
+      it 'does not return a record for the time-like substring' do
+        expect(subject).to_not include(time_emojo)
+      end
+    end
+
+    context 'with a full-width character next to a shortcode' do
+      let(:text) { 'あ:coolcat:' }
+
+      it 'returns records used via shortcodes in text' do
+        expect(subject).to include(emojo)
+      end
+    end
   end
 
   describe 'Normalizations' do
