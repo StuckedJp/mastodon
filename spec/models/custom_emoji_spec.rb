@@ -93,6 +93,26 @@ RSpec.describe CustomEmoji, :attachment_processing do
         expect(subject).to include(emojo)
       end
     end
+
+    context 'with adjacent shortcodes' do
+      let!(:skeb) { Fabricate(:custom_emoji, shortcode: 'skeb') }
+      let!(:x4) { Fabricate(:custom_emoji, shortcode: '_x4') }
+      let!(:one) { Fabricate(:custom_emoji, shortcode: '_1') }
+      let(:text) { ':skeb::_x4::_1:' }
+
+      it 'returns each shortcode as a separate record' do
+        expect(subject).to contain_exactly(skeb, x4, one)
+      end
+    end
+
+    context 'with a shortcode-like substring' do
+      let!(:time_emojo) { Fabricate(:custom_emoji, shortcode: '00') }
+      let(:text) { '10:00:00 cc:00:dd c_:00:d_ ｃｃ:00:ｄｄ' }
+
+      it 'uses only the permitted left boundary' do
+        expect(subject).to contain_exactly(time_emojo)
+      end
+    end
   end
 
   describe 'Normalizations' do

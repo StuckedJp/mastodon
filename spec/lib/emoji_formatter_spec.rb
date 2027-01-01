@@ -38,11 +38,27 @@ RSpec.describe EmojiFormatter do
       end
     end
 
-    context 'when given text with concatenated emoji shortcodes' do
-      let(:text) { preformat_text(':coolcat::coolcat:') }
+    context 'when given text with adjacent emoji shortcodes' do
+      let!(:second_emoji) { Fabricate(:custom_emoji, shortcode: '_x4') }
+      let!(:third_emoji) { Fabricate(:custom_emoji, shortcode: '_1') }
+      let(:emojis) { [emoji, second_emoji, third_emoji] }
+      let(:text) { preformat_text(':coolcat::_x4::_1:') }
 
-      it 'does not touch the shortcodes' do
-        expect(subject).to include(':coolcat::coolcat:')
+      it 'converts each shortcode to an image tag' do
+        expect(subject).to include('alt=":coolcat:"')
+        expect(subject).to include('alt=":_x4:"')
+        expect(subject).to include('alt=":_1:"')
+      end
+    end
+
+    context 'when given time-like and boundary text' do
+      let!(:time_emoji) { Fabricate(:custom_emoji, shortcode: '00') }
+      let(:emojis) { [time_emoji] }
+      let(:text) { preformat_text('10:00:00 cc:00:dd c_:00:d_ ｃｃ:00:ｄｄ') }
+
+      it 'uses only the permitted left boundary' do
+        expect(subject).to include('10:00:00 cc:00:dd c_:00:d_ ｃｃ<img')
+        expect(subject.scan('alt=":00:"').size).to eq(1)
       end
     end
 

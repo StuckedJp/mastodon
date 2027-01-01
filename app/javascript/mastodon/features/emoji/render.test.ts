@@ -54,6 +54,34 @@ describe('tokenizeText', () => {
     ]);
   });
 
+  test('handles adjacent custom emoji', () => {
+    expect(tokenizeText(':skeb::_x4::_1:')).toEqual([
+      {
+        type: 'custom',
+        code: ':skeb:',
+      },
+      {
+        type: 'custom',
+        code: ':_x4:',
+      },
+      {
+        type: 'custom',
+        code: ':_1:',
+      },
+    ]);
+  });
+
+  test('uses only the permitted left boundary', () => {
+    expect(tokenizeText('10:00:00 cc:00:dd c_:00:d_ ｃｃ:00:ｄｄ')).toEqual([
+      '10:00:00 cc:00:dd c_:00:d_ ｃｃ',
+      {
+        type: 'custom',
+        code: ':00:',
+      },
+      'ｄｄ',
+    ]);
+  });
+
   test('returns tokens for text with mixed emoji', () => {
     expect(tokenizeText('Hello 😊 :smile:!!')).toEqual([
       'Hello ',
