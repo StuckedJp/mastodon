@@ -71,6 +71,32 @@ describe('tokenizeText', () => {
     ]);
   });
 
+  test('handles custom emoji next to ASCII text', () => {
+    expect(tokenizeText('tes_t:skeb: 09:skeb: :skeb:test_t :skeb:09')).toEqual([
+      'tes_t',
+      {
+        type: 'custom',
+        code: ':skeb:',
+      },
+      ' 09',
+      {
+        type: 'custom',
+        code: ':skeb:',
+      },
+      ' ',
+      {
+        type: 'custom',
+        code: ':skeb:',
+      },
+      'test_t ',
+      {
+        type: 'custom',
+        code: ':skeb:',
+      },
+      '09',
+    ]);
+  });
+
   test('uses only the permitted left boundary', () => {
     expect(tokenizeText('10:00:00 cc:00:dd c_:00:d_ ｃｃ:00:ｄｄ')).toEqual([
       '10:00:00 cc:00:dd c_:00:d_ ｃｃ',
