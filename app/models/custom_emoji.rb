@@ -36,8 +36,11 @@ class CustomEmoji < ApplicationRecord
 
   SHORTCODE_RE_FRAGMENT = '[a-zA-Z0-9_]{2,}'
 
-  SCAN_RE = /(?:(?<![A-Za-z0-9_:])|(?<=:))
-    :(#{SHORTCODE_RE_FRAGMENT}):/x
+  SCAN_RE = /(?:
+    (?<![A-Za-z0-9_]):
+    |
+    (?<=[A-Za-z0-9_]):(?=#{SHORTCODE_RE_FRAGMENT}:(?![A-Za-z0-9_]))
+  )(#{SHORTCODE_RE_FRAGMENT}):/x
   SHORTCODE_ONLY_RE = /\A#{SHORTCODE_RE_FRAGMENT}\z/
 
   IMAGE_MIME_TYPES = %w(image/png image/gif image/webp).freeze

@@ -51,14 +51,39 @@ RSpec.describe EmojiFormatter do
       end
     end
 
-    context 'when given time-like and boundary text' do
+    context 'when given shortcodes next to ASCII and time-like text' do
+      let!(:skeb) { Fabricate(:custom_emoji, shortcode: 'skeb') }
+      let!(:x4) { Fabricate(:custom_emoji, shortcode: '_x4') }
+      let!(:one) { Fabricate(:custom_emoji, shortcode: '_1') }
+      let!(:hello) { Fabricate(:custom_emoji, shortcode: 'shinonomekuu_hello') }
       let!(:time_emoji) { Fabricate(:custom_emoji, shortcode: '00') }
-      let(:emojis) { [time_emoji] }
-      let(:text) { preformat_text('10:00:00 cc:00:dd c_:00:d_ ｃｃ:00:ｄｄ') }
+      let(:emojis) { [skeb, x4, one, hello, time_emoji] }
+      let(:text) { preformat_text('テスト:skeb::_x4::_1: :shinonomekuu_hello:') }
 
-      it 'uses only the permitted left boundary' do
-        expect(subject).to include('10:00:00 cc:00:dd c_:00:d_ ｃｃ<img')
-        expect(subject.scan('alt=":00:"').size).to eq(1)
+      it 'converts permitted shortcodes and leaves time-like text unchanged' do
+        expect(subject).to include('alt=":skeb:"')
+        expect(subject).to include('alt=":_x4:"')
+        expect(subject).to include('alt=":_1:"')
+        expect(subject).to include('alt=":shinonomekuu_hello:"')
+      end
+
+      it 'handles ASCII characters next to shortcodes' do
+        aggregate_failures do
+          expect(described_class.new(preformat_text('tes_t:skeb:'), emojis).to_s).to include('alt=":skeb:"')
+          expect(described_class.new(preformat_text('09:skeb:'), emojis).to_s).to include('alt=":skeb:"')
+          expect(described_class.new(preformat_text(':skeb:test_t'), emojis).to_s).to include('alt=":skeb:"')
+          expect(described_class.new(preformat_text(':skeb:09'), emojis).to_s).to include('alt=":skeb:"')
+        end
+      end
+
+      it 'does not convert time-like text' do
+        aggregate_failures do
+          expect(described_class.new(preformat_text('4:00:0'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('10:00:00'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('cc:00:dd'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('c_:00:d_'), emojis).to_s).to_not include('alt=":00:"')
+          expect(described_class.new(preformat_text('ｃｃ:00:ｄｄ'), emojis).to_s).to include('alt=":00:"')
+        end
       end
     end
 

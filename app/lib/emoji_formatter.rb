@@ -3,7 +3,7 @@
 class EmojiFormatter
   include RoutingHelper
 
-  DISALLOWED_BOUNDING_REGEX = /[A-Za-z0-9_]/
+  ASCII_BOUNDING_REGEX = /[A-Za-z0-9_]/
 
   attr_reader :html, :custom_emojis, :options
 
@@ -47,13 +47,14 @@ class EmojiFormatter
         if inside_shortname && text[i] == ':'
           inside_shortname = false
           shortcode = text[(shortname_start_index + 1)..(i - 1)]
+          next if shortname_start_index.positive? && ASCII_BOUNDING_REGEX.match?(text[shortname_start_index - 1]) && i + 1 < text.size && ASCII_BOUNDING_REGEX.match?(text[i + 1])
           next unless emoji = emoji_map[shortcode]
 
           result << tree.document.create_text_node(text[last_index..(shortname_start_index - 1)]) if shortname_start_index.positive?
           result << tree.document.fragment(tag_for_emoji(shortcode, emoji))
 
           last_index = i + 1
-        elsif text[i] == ':' && (i.zero? || !DISALLOWED_BOUNDING_REGEX.match?(text[i - 1]))
+        elsif text[i] == ':'
           inside_shortname = true
           shortname_start_index = i
         end
